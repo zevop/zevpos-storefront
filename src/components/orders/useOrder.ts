@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import type { OrderStatus } from '@/lib/types';
+import type { Order, OrderStatus } from '@/lib/types';
 
 /** An order as /api/orders/[id] gives it. */
 export interface TrackedOrder {
@@ -68,9 +68,21 @@ export function useOrder(id: string, every = 15_000) {
   return { order, missing, failed };
 }
 
-export const STATUS_TEXT: Record<OrderStatus, { title: string; detail: string }> = {
+const PICKUP_TEXT: Record<OrderStatus, { title: string; detail: string }> = {
   accepted: { title: 'We’re on it', detail: 'Your order is in. We’ll have it ready for you.' },
   ready: { title: 'Ready to collect', detail: 'Come to the counter and give your order number.' },
+  out_for_delivery: { title: 'On its way', detail: 'Your order is with the rider.' },
   collected: { title: 'Collected', detail: 'Enjoy, and thank you.' },
   cancelled: { title: 'Cancelled', detail: 'This order was cancelled.' },
 };
+
+const DELIVERY_TEXT: Record<OrderStatus, { title: string; detail: string }> = {
+  ...PICKUP_TEXT,
+  ready: { title: 'Ready', detail: 'It’s made, and goes out with a rider next.' },
+  collected: { title: 'Delivered', detail: 'Enjoy, and thank you.' },
+};
+
+/** What to tell the customer: a delivery is never collected at the counter. */
+export function statusText(order: Pick<Order, 'status' | 'fulfilment'>): { title: string; detail: string } {
+  return (order.fulfilment === 'delivery' ? DELIVERY_TEXT : PICKUP_TEXT)[order.status];
+}

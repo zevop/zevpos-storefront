@@ -8,15 +8,22 @@ import type { OrderStatus } from '@/lib/types';
 
 import { CheckIcon } from '../icons';
 import { useStore } from '../store/StoreProvider';
-import { STATUS_TEXT, useOrder } from './useOrder';
+import { statusText, useOrder } from './useOrder';
 import { AppBar } from '../store/AppBar';
 import { EmptyState, secondaryAction } from '../EmptyState';
 import { OrderSkeleton } from '../Skeletons';
 
-const STEPS: { status: OrderStatus; label: string }[] = [
+const PICKUP_STEPS: { status: OrderStatus; label: string }[] = [
   { status: 'accepted', label: 'Received' },
   { status: 'ready', label: 'Ready' },
   { status: 'collected', label: 'Collected' },
+];
+
+const DELIVERY_STEPS: { status: OrderStatus; label: string }[] = [
+  { status: 'accepted', label: 'Received' },
+  { status: 'ready', label: 'Ready' },
+  { status: 'out_for_delivery', label: 'On its way' },
+  { status: 'collected', label: 'Delivered' },
 ];
 
 /** "Today at 13:15", "Tomorrow at 8:00", "Sat 27 Dec at 9:30". */
@@ -67,7 +74,8 @@ export function OrderTracker({ id }: { id: string }) {
     );
   }
 
-  const text = STATUS_TEXT[order.status];
+  const text = statusText(order);
+  const STEPS = order.fulfilment === 'delivery' ? DELIVERY_STEPS : PICKUP_STEPS;
   const step = STEPS.findIndex((s) => s.status === order.status);
   const cancelled = order.status === 'cancelled';
 
@@ -92,7 +100,7 @@ export function OrderTracker({ id }: { id: string }) {
             <p className="tabular mt-1 whitespace-nowrap font-display text-[28px] font-extrabold leading-none tracking-[-0.02em] text-ink sm:text-[32px]">{order.number}</p>
           </div>
           <div className="text-right">
-            <p className="text-[13px] font-medium text-ink-3">Pickup</p>
+            <p className="text-[13px] font-medium text-ink-3">{order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</p>
             <p className="mt-1 whitespace-nowrap text-[15px] font-semibold text-ink">{whenLabel(order.due_at)}</p>
           </div>
         </div>

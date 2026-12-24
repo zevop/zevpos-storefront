@@ -143,7 +143,7 @@ export interface ApiError {
   error: { type: string; code: string; message: string; param?: string };
 }
 
-export type OrderStatus = 'accepted' | 'ready' | 'collected' | 'cancelled';
+export type OrderStatus = 'accepted' | 'ready' | 'out_for_delivery' | 'collected' | 'cancelled';
 
 /** An order as the site shows it back to the customer. */
 export interface Order {

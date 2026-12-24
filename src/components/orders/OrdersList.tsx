@@ -8,7 +8,7 @@ import { useBasket, type PlacedRef } from '../basket/BasketProvider';
 import { ArrowRightIcon } from '../icons';
 import { useStore } from '../store/StoreProvider';
 import { whenLabel } from './OrderTracker';
-import { STATUS_TEXT, useOrder } from './useOrder';
+import { statusText, useOrder } from './useOrder';
 import { AppBar } from '../store/AppBar';
 import { EmptyState, primaryAction } from '../EmptyState';
 import { Bone } from '../Skeletons';
@@ -62,8 +62,8 @@ export function OrdersList() {
 function OrderRow({ placed, href }: { placed: PlacedRef; href: string }) {
   // Only orders still on their way keep checking.
   const { order } = useOrder(placed.id, 30_000);
-  const status = order ? STATUS_TEXT[order.status].title : null;
-  const live = order && (order.status === 'accepted' || order.status === 'ready');
+  const status = order ? statusText(order).title : null;
+  const live = order && (order.status === 'accepted' || order.status === 'ready' || order.status === 'out_for_delivery');
   return (
     <Link href={href} className="flex items-center gap-4 rounded-3xl border border-rule bg-card p-4 transition-colors hover:border-ink-3">
       <div className="min-w-0 flex-1">
