@@ -32,6 +32,7 @@ export async function GET(_request: Request, { params }: RouteContext<'/api/orde
         })),
         subtotal: o.subtotal,
         tax: o.tax,
+        delivery: o.delivery ? { area: o.delivery.area.name, fee: o.delivery.fee } : null,
         total: o.total,
         due: o.payment.due,
         created_at: o.created_at,

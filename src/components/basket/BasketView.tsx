@@ -21,8 +21,9 @@ import { BasketSkeleton } from '../Skeletons';
 import { HideTabBar } from '../store/Chrome';
 
 /*
- * The basket and checkout on one page: what's in it, when to collect it,
- * who it's for. Paid at the counter on collection.
+ * The basket and checkout on one page: what's in it, pickup or delivery
+ * as the branch offers, when, and who it's for. Paid at the counter on
+ * collection, or to the rider on delivery.
  */
 
 const DETAILS_KEY = 'zevpos:customer';
@@ -52,6 +53,15 @@ export function BasketView({ branch }: { branch: Branch }) {
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
   const [when, setWhen] = useState<'now' | 'later'>('now');
+  // What the branch offers; an API from before ZEVPO-159 means pickup.
+  const pickup = branch.pickup === undefined ? { point: 'counter' as const } : branch.pickup;
+  const areas = branch.delivery?.areas ?? [];
+  const [chosen, setChosen] = useState<'pickup' | 'delivery'>(pickup ? 'pickup' : 'delivery');
+  const fulfilment = !pickup ? 'delivery' : areas.length ? chosen : 'pickup';
+  const [areaId, setAreaId] = useState('');
+  const [address, setAddress] = useState('');
+  const area = fulfilment === 'delivery' ? areas.find((a) => a.id === areaId) ?? null : null;
+  const fee = area?.fee ?? 0;
   const [slot, setSlot] = useState('');
   const [result, setResult] = useState<Extract<PlaceResult, { ok: false }> | null>(null);
   const [attempt] = useState(() => crypto.randomUUID());
@@ -105,6 +115,9 @@ export function BasketView({ branch }: { branch: Branch }) {
         branchSlug: store.branchSlug,
         name,
         phone: normalised,
+        fulfilment,
+        deliveryArea: fulfilment === 'delivery' ? areaId || null : null,
+        address: fulfilment === 'delivery' ? address : '',
         dueAt: mode === 'later' ? chosenSlot || null : null,
         note,
         lines: basket.lines.map((l) => ({ variant: l.variant, quantity: l.quantity, choices: l.choices.map((c) => c.id) })),
@@ -113,7 +126,7 @@ export function BasketView({ branch }: { branch: Branch }) {
       });
       if (!r.ok) {
         setResult(r);
-        const target = r.field === 'name' ? 'name' : r.field === 'phone' ? 'phone' : null;
+        const target = r.field === 'name' || r.field === 'phone' || r.field === 'area' || r.field === 'address' ? r.field : null;
         if (target) document.getElementById(target)?.focus();
         return;
       }
@@ -188,20 +201,111 @@ export function BasketView({ branch }: { branch: Branch }) {
           </Link>
           {err('basket') && <p className="mt-2 text-[14px] font-medium text-danger">{result?.message}</p>}
 
-          {/* When */}
+          {/* How: pickup or delivery, as the branch offers */}
+          {pickup && areas.length > 0 && (
+            <section aria-labelledby="how" className="mt-8">
+              <h2 id="how" className="text-[17px] font-bold text-ink">How you get it</h2>
+              <div role="radiogroup" aria-labelledby="how" className="mt-3 grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { key: 'pickup', title: 'Pickup', detail: 'Collect it yourself' },
+                    {
+                      key: 'delivery',
+                      title: 'Delivery',
+                      detail: (() => {
+                        const fees = areas.map((a) => a.fee);
+                        const low = Math.min(...fees);
+                        const high = Math.max(...fees);
+                        return low === high ? money(low, store.currency) : `From ${money(low, store.currency)}`;
+                      })(),
+                    },
+                  ] as const
+                ).map((o) => {
+                  const on = fulfilment === o.key;
+                  return (
+                    <button
+                      key={o.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setChosen(o.key)}
+                      className={`rounded-2xl border px-4 py-3 text-left transition-colors ${on ? 'border-accent bg-[color-mix(in_srgb,var(--accent)_7%,var(--card))]' : 'border-rule bg-card'}`}
+                    >
+                      <span className="block text-[15px] font-semibold text-ink">{o.title}</span>
+                      <span className="block text-[13px] text-ink-3">{o.detail}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Where and when */}
           <section aria-labelledby="pickup" className="mt-8">
-            <h2 id="pickup" className="text-[17px] font-bold text-ink">Pickup</h2>
-            <div className="mt-3 flex items-start gap-3 text-[14px] text-ink-2">
-              <PinIcon width={18} height={18} className="mt-0.5 shrink-0 text-ink-3" />
-              <p>
-                <span className="font-medium text-ink">{branch.name}</span>
-                {branch.address && <span className="block">{branch.address}</span>}
-              </p>
-            </div>
-            <div role="radiogroup" aria-labelledby="pickup" className="mt-4 grid grid-cols-2 gap-2">
+            <h2 id="pickup" className="text-[17px] font-bold text-ink">{fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</h2>
+            {fulfilment === 'pickup' ? (
+              <div className="mt-3 flex items-start gap-3 text-[14px] text-ink-2">
+                <PinIcon width={18} height={18} className="mt-0.5 shrink-0 text-ink-3" />
+                <p>
+                  <span className="font-medium text-ink">{branch.name}</span>
+                  {branch.address && <span className="block">{branch.address}</span>}
+                  <span className="mt-1 block text-ink-3">
+                    {pickup?.point === 'stand'
+                      ? 'Collect it at the pickup stand with your order number.'
+                      : 'Give your order number at the counter to collect it.'}
+                  </span>
+                </p>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-3">
+                <div>
+                  <label htmlFor="area" className="mb-1.5 block text-[14px] font-medium text-ink-2">Area</label>
+                  <select
+                    id="area"
+                    value={areaId}
+                    onChange={(e) => setAreaId(e.target.value)}
+                    aria-invalid={err('area') || undefined}
+                    aria-describedby={err('area') ? 'area-error' : undefined}
+                    className={`${field} appearance-none bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23776e66' stroke-width='1.75' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E")] bg-[position:right_1rem_center] bg-no-repeat pr-11 ${areaId ? 'text-ink' : 'text-ink-3'} ${err('area') ? 'border-danger' : 'border-rule'}`}
+                  >
+                    <option value="" disabled>
+                      Choose your area
+                    </option>
+                    {areas.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} · {money(a.fee, store.currency)}
+                      </option>
+                    ))}
+                  </select>
+                  {err('area') && <p id="area-error" className="mt-1.5 text-[14px] font-medium text-danger">{result?.message}</p>}
+                </div>
+                <div>
+                  <label htmlFor="address" className="mb-1.5 block text-[14px] font-medium text-ink-2">Address</label>
+                  <textarea
+                    id="address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    rows={2}
+                    maxLength={300}
+                    autoComplete="street-address"
+                    placeholder={area ? `Street, house or building in ${area.name}` : 'Street, house or building'}
+                    aria-invalid={err('address') || undefined}
+                    aria-describedby={err('address') ? 'address-error' : 'address-help'}
+                    className={`block w-full resize-none rounded-2xl border bg-card px-4 py-3 placeholder:text-ink-3 focus:border-ink-3 focus:outline-none ${err('address') ? 'border-danger' : 'border-rule'}`}
+                  />
+                  {err('address') ? (
+                    <p id="address-error" className="mt-1.5 text-[14px] font-medium text-danger">{result?.message}</p>
+                  ) : (
+                    <p id="address-help" className="mt-1.5 text-[13px] text-ink-3">Anything that helps the rider find you: a landmark, a gate colour.</p>
+                  )}
+                </div>
+              </div>
+            )}
+            <p id="when" className="mb-1.5 mt-4 text-[14px] font-medium text-ink-2">When</p>
+            <div role="radiogroup" aria-labelledby="when" className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { key: 'now', title: 'As soon as it’s ready', detail: asap ? `About ${branch.prep_minutes} min` : 'We’re closed now', off: !asap },
+                  { key: 'now', title: fulfilment === 'delivery' ? 'As soon as possible' : 'As soon as it’s ready', detail: asap ? `About ${branch.prep_minutes} min` : 'We’re closed now', off: !asap },
                   { key: 'later', title: 'Later', detail: 'Choose a time', off: slots.length === 0 },
                 ] as const
               ).map((o) => {
@@ -224,7 +328,7 @@ export function BasketView({ branch }: { branch: Branch }) {
             </div>
             {mode === 'later' && slots.length > 0 && (
               <label className="mt-3 block">
-                <span className="sr-only">Pickup time</span>
+                <span className="sr-only">{fulfilment === 'delivery' ? 'Delivery time' : 'Pickup time'}</span>
                 <select
                   value={chosenSlot}
                   onChange={(e) => setSlot(e.target.value)}
@@ -238,7 +342,7 @@ export function BasketView({ branch }: { branch: Branch }) {
                 </select>
               </label>
             )}
-            {closedForGood && <p className="mt-3 text-[14px] text-ink-2">We’re not taking pickups for the next two days. Check our hours under Visit.</p>}
+            {closedForGood && <p className="mt-3 text-[14px] text-ink-2">We’re not taking orders for the next two days. Check our hours under Visit.</p>}
             {err('time') && <p className="mt-2 text-[14px] font-medium text-danger">{result?.message}</p>}
           </section>
 
@@ -313,13 +417,21 @@ export function BasketView({ branch }: { branch: Branch }) {
                 </dt>
                 <dd className="tabular font-semibold text-ink">{money(basket.subtotal, store.currency)}</dd>
               </div>
+              {fulfilment === 'delivery' && (
+                <div className="flex justify-between gap-3">
+                  <dt className="min-w-0 truncate text-ink-2">{area ? `Delivery to ${area.name}` : 'Delivery'}</dt>
+                  <dd className="tabular font-semibold text-ink">{area ? money(fee, store.currency) : 'Choose your area'}</dd>
+                </div>
+              )}
               <div className="flex justify-between">
                 <dt className="text-ink-2">Payment</dt>
-                <dd className="text-ink">When you collect</dd>
+                <dd className="text-ink">{fulfilment === 'delivery' ? 'When it arrives' : 'When you collect'}</dd>
               </div>
             </dl>
             <p className="mt-4 border-t border-rule pt-4 text-[13px] leading-relaxed text-ink-3">
-              You pay at the counter when you pick it up. The shop confirms prices and any tax when it takes your order.
+              {fulfilment === 'delivery'
+                ? 'You pay the rider when it arrives. The shop confirms prices and any tax when it takes your order.'
+                : 'You pay at the counter when you pick it up. The shop confirms prices and any tax when it takes your order.'}
             </p>
           </div>
 
@@ -338,7 +450,7 @@ export function BasketView({ branch }: { branch: Branch }) {
                 className="flex h-14 w-full items-center justify-between gap-3 rounded-2xl bg-accent px-5 text-[16px] font-semibold text-on-accent transition-[opacity,transform] duration-150 active:scale-[0.98] disabled:opacity-60"
               >
                 <span>{pending ? 'Placing your order…' : 'Place order'}</span>
-                <span className="tabular">{money(basket.subtotal, store.currency)}</span>
+                <span className="tabular">{money(basket.subtotal + fee, store.currency)}</span>
               </button>
             </div>
           </div>

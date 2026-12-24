@@ -17,6 +17,8 @@ export interface TrackedOrder {
   items: { id: string; name: string; quantity: number; choices: string[]; total: number }[];
   subtotal: number;
   tax: number;
+  /** A delivery's area and fee, in the total; null for a pickup. */
+  delivery: { area: string; fee: number } | null;
   total: number;
   due: number;
   created_at: string;
@@ -70,7 +72,7 @@ export function useOrder(id: string, every = 15_000) {
 
 const PICKUP_TEXT: Record<OrderStatus, { title: string; detail: string }> = {
   accepted: { title: 'We’re on it', detail: 'Your order is in. We’ll have it ready for you.' },
-  ready: { title: 'Ready to collect', detail: 'Come to the counter and give your order number.' },
+  ready: { title: 'Ready to collect', detail: 'Give your order number to collect it.' },
   out_for_delivery: { title: 'On its way', detail: 'Your order is with the rider.' },
   collected: { title: 'Collected', detail: 'Enjoy, and thank you.' },
   cancelled: { title: 'Cancelled', detail: 'This order was cancelled.' },

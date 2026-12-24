@@ -65,6 +65,17 @@ export interface Branch {
   takes_orders: boolean;
   /** About how long an order takes to be ready, in minutes. */
   prep_minutes: number;
+  /** Null: it takes no pickups. */
+  pickup: { point: 'counter' | 'stand' } | null;
+  /** Null: it doesn't deliver. Else the areas to choose from, each with its fee. */
+  delivery: { areas: DeliveryArea[] } | null;
+}
+
+export interface DeliveryArea {
+  id: string;
+  name: string;
+  /** Minor units, added to the order's total. */
+  fee: number;
 }
 
 export interface Category {
@@ -154,6 +165,9 @@ export interface Order {
   status: OrderStatus;
   fulfilment: 'pickup' | 'delivery';
   due_at: string;
+  address: string | null;
+  /** Where a delivery goes and what it cost; null for a pickup. */
+  delivery: { area: { id: string; name: string }; fee: number } | null;
   customer: { name: string; phone: string };
   note: string | null;
   currency: string;

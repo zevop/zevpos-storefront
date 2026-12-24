@@ -6,7 +6,7 @@ import { ApiRefusal, live, ZevposProblem } from '@/lib/zevpos';
 import { storefront } from '@/storefront.config';
 
 /*
- * Places a pickup order with ZevPOS. Runs on the server: the key that can
+ * Places a pickup or delivery order with ZevPOS. Runs on the server: the key that can
  * place orders never reaches the browser. ZevPOS prices it again, checks
  * stock and opening hours, and refuses in plain words when something's off.
  */
@@ -15,6 +15,11 @@ export interface PlaceInput {
   branchSlug: string;
   name: string;
   phone: string;
+  fulfilment: 'pickup' | 'delivery';
+  /** A delivery's area, one of the branch's: `dla_…`. */
+  deliveryArea: string | null;
+  /** The rest of a delivery's address, within its area. */
+  address: string;
   /** ISO time, or null for as soon as it can be ready. */
   dueAt: string | null;
   note: string;
@@ -27,7 +32,7 @@ export interface PlaceInput {
 
 export type PlaceResult =
   | { ok: true; order: { id: string; number: string } }
-  | { ok: false; message: string; field?: 'name' | 'phone' | 'time' | 'basket' };
+  | { ok: false; message: string; field?: 'name' | 'phone' | 'time' | 'basket' | 'area' | 'address' };
 
 /** Codes whose messages are for developers, not customers. */
 const TECHNICAL = new Set(['body_invalid', 'field_missing', 'field_invalid', 'field_too_long', 'idempotency_key_invalid', 'idempotency_key_reused']);
@@ -41,6 +46,14 @@ export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
   if (name.length > 80) return { ok: false, field: 'name', message: 'Keep your name to 80 characters.' };
   if (phone.replace(/\D/g, '').length < 7) {
     return { ok: false, field: 'phone', message: 'Add a phone number we can reach you on.' };
+  }
+  const address = input.address.trim().replace(/\s+/g, ' ');
+  if (input.fulfilment === 'delivery') {
+    if (!input.deliveryArea) return { ok: false, field: 'area', message: 'Choose your area.' };
+    if (address.length < 5) {
+      return { ok: false, field: 'address', message: 'Add your street and house or building, so the rider can find you.' };
+    }
+    if (address.length > 300) return { ok: false, field: 'address', message: 'Keep the address to 300 characters.' };
   }
   const lines = input.lines.filter((l) => Number.isInteger(l.quantity) && l.quantity > 0);
   if (!lines.length) return { ok: false, field: 'basket', message: 'Your basket is empty.' };
@@ -62,7 +75,8 @@ export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
       idempotencyKey: `storefront-${input.attempt}`.slice(0, 100),
       body: {
         branch: branch.id,
-        fulfilment: 'pickup',
+        fulfilment: input.fulfilment,
+        ...(input.fulfilment === 'delivery' ? { delivery_area: input.deliveryArea, address } : {}),
         ...(input.dueAt ? { due_at: input.dueAt } : {}),
         customer: { name, phone },
         ...(input.note.trim() ? { note: input.note.trim().slice(0, 500) } : {}),
@@ -78,6 +92,12 @@ export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
       }
       if (err.param?.startsWith('customer.name')) {
         return { ok: false, field: 'name', message: 'Check your name and try again.' };
+      }
+      if (err.param === 'delivery_area') {
+        return { ok: false, field: 'area', message: 'We don’t deliver to that area any more. Choose another, or pick it up.' };
+      }
+      if (err.param === 'address') {
+        return { ok: false, field: 'address', message: 'Check the address and try again.' };
       }
       if (err.param === 'due_at' && !TECHNICAL.has(err.code)) {
         return { ok: false, field: 'time', message: err.message };

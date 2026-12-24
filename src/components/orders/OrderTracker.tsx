@@ -146,10 +146,16 @@ export function OrderTracker({ id }: { id: string }) {
             <dd className="tabular">{money(order.subtotal, order.currency)}</dd>
           </div>
           {/* Tax some prices already include isn't added twice: only what's on top shows here. */}
-          {order.total > order.subtotal && (
+          {order.total - (order.delivery?.fee ?? 0) > order.subtotal && (
             <div className="flex justify-between text-ink-2">
               <dt>Tax added</dt>
-              <dd className="tabular">{money(order.total - order.subtotal, order.currency)}</dd>
+              <dd className="tabular">{money(order.total - (order.delivery?.fee ?? 0) - order.subtotal, order.currency)}</dd>
+            </div>
+          )}
+          {order.delivery && (
+            <div className="flex justify-between gap-3 text-ink-2">
+              <dt className="min-w-0 truncate">Delivery to {order.delivery.area}</dt>
+              <dd className="tabular">{money(order.delivery.fee, order.currency)}</dd>
             </div>
           )}
           <div className="flex justify-between font-bold text-ink">
@@ -162,7 +168,7 @@ export function OrderTracker({ id }: { id: string }) {
         </dl>
         {!cancelled && order.due > 0 && (
           <p className="mt-4 rounded-2xl bg-paper-2 px-4 py-3 text-[14px] text-ink-2">
-            Pay <span className="tabular font-semibold text-ink">{money(order.due, order.currency)}</span> at the counter when you collect.
+            Pay <span className="tabular font-semibold text-ink">{money(order.due, order.currency)}</span> {order.fulfilment === 'delivery' ? 'to the rider when it arrives.' : 'at the counter when you collect.'}
           </p>
         )}
       </section>
