@@ -10,6 +10,8 @@ import { CheckIcon } from '../icons';
 import { useStore } from '../store/StoreProvider';
 import { STATUS_TEXT, useOrder } from './useOrder';
 import { AppBar } from '../store/AppBar';
+import { EmptyState, secondaryAction } from '../EmptyState';
+import { OrderSkeleton } from '../Skeletons';
 
 const STEPS: { status: OrderStatus; label: string }[] = [
   { status: 'accepted', label: 'Received' },
@@ -36,24 +38,31 @@ export function OrderTracker({ id }: { id: string }) {
 
   if (missing) {
     return (
-      <main id="main-content" className="page grid min-h-[60dvh] place-items-center text-center">
-        <div>
-          <h1 className="font-display text-[24px] font-extrabold text-ink">We can’t find that order</h1>
-          <Link href={`/${store.branchSlug}/orders`} className="mt-6 inline-flex h-12 items-center rounded-2xl border border-rule bg-card px-5 font-semibold text-ink">
-            Your orders
-          </Link>
-        </div>
+      <main id="main-content" className="page grid min-h-[70dvh] place-items-center py-16 pt-[calc(var(--safe-top)+4rem)]">
+        <EmptyState
+          art="receipt"
+          title="We can’t find that order"
+          actions={
+            <Link href={`/${store.branchSlug}/orders`} className={secondaryAction}>
+              Your orders
+            </Link>
+          }
+        >
+          It may have been placed at another branch. Call {store.branchName} if you need it.
+        </EmptyState>
       </main>
     );
   }
 
   if (!order) {
     return (
-      <main id="main-content" aria-busy="true" className="page max-w-xl! pt-[calc(var(--safe-top)+5rem)] lg:pt-12">
-        <div className="h-8 w-48 rounded-lg bg-paper-2" />
-        <div className="mt-6 h-40 rounded-3xl bg-paper-2" />
-        <div className="mt-6 h-56 rounded-3xl bg-paper-2/70" />
-        {failed && <p className="mt-4 text-[14px] text-ink-2">Still trying to reach the shop…</p>}
+      <main id="main-content">
+        <OrderSkeleton />
+        {failed && (
+          <p role="status" className="page max-w-xl! mt-4 text-[14px] text-ink-2">
+            Can’t reach {store.businessName} just now. Still trying…
+          </p>
+        )}
       </main>
     );
   }

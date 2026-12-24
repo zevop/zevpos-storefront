@@ -10,6 +10,7 @@ import { CloseIcon, SearchIcon } from '../icons';
 import { ProductCard } from './ProductCard';
 import { useStore } from './StoreProvider';
 import { AppBar } from './AppBar';
+import { EmptyState } from '../EmptyState';
 
 const fold = (s: string) =>
   s
@@ -109,9 +110,10 @@ export function SearchView({ sections }: { sections: MenuSection[] }) {
           </ul>
         </>
       ) : (
-        <div className="py-16 text-center" aria-live="polite">
-          <p className="font-display text-[20px] font-bold text-ink">Nothing matches “{query.trim()}”</p>
-          <p className="mt-2 text-[15px] text-ink-2">Try another word.</p>
+        <div aria-live="polite">
+          <EmptyState art="search" as="h2" title={`Nothing matches “${query.trim()}”`} className="py-16">
+            Try another word, or fewer of them.
+          </EmptyState>
         </div>
       )}
     </main>

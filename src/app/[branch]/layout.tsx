@@ -4,7 +4,7 @@ import { BasketProvider } from '@/components/basket/BasketProvider';
 import { RememberBranch } from '@/components/branches/RememberBranch';
 import { SetupGuide } from '@/components/SetupGuide';
 import { SiteFooter } from '@/components/SiteFooter';
-import { TabBar, TopBar } from '@/components/store/Chrome';
+import { TabBar, TabBarProvider, TopBar } from '@/components/store/Chrome';
 import { StoreProvider } from '@/components/store/StoreProvider';
 import { site } from '@/lib/data';
 import { fallbackPicture } from '@/lib/words';
@@ -35,6 +35,7 @@ export default async function BranchLayout({ params, children }: LayoutProps<'/[
       }}
     >
       <BasketProvider branchId={branch.id}>
+        <TabBarProvider>
         {s.branches.length > 1 && <RememberBranch slug={slug} />}
         <TopBar business={s.business} />
         <div className="pb-[calc(6rem+var(--safe-bottom))] lg:pb-0">
@@ -42,6 +43,7 @@ export default async function BranchLayout({ params, children }: LayoutProps<'/[
           <SiteFooter businessName={s.business.name} />
         </div>
         <TabBar />
+        </TabBarProvider>
       </BasketProvider>
     </StoreProvider>
   );

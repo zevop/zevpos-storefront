@@ -10,12 +10,15 @@ import { money } from '@/lib/money';
 import { canOrderNow, pickupSlots } from '@/lib/slots';
 import type { Branch } from '@/lib/types';
 
-import { BagTabIcon, MinusIcon, PinIcon, PlusIcon } from '../icons';
+import { MinusIcon, PinIcon, PlusIcon } from '../icons';
 import { AppBar } from '../store/AppBar';
 import { useStore } from '../store/StoreProvider';
 import { Thumb } from '../store/Thumb';
 import { useNow } from '../useNow';
 import { useBasket } from './BasketProvider';
+import { EmptyState, primaryAction } from '../EmptyState';
+import { BasketSkeleton } from '../Skeletons';
+import { HideTabBar } from '../store/Chrome';
 
 /*
  * The basket and checkout on one page: what's in it, when to collect it,
@@ -71,25 +74,26 @@ export function BasketView({ branch }: { branch: Branch }) {
   const chosenSlot = slot && slots.some((s) => s.iso === slot) ? slot : slots[0]?.iso ?? '';
   const closedForGood = !asap && slots.length === 0;
 
-  if (!basket.ready) return <div className="min-h-dvh" />;
+  if (!basket.ready) return <BasketSkeleton />;
 
   if (!basket.count) {
     return (
-      <main id="main-content" className="page grid min-h-[70dvh] place-items-center py-16 text-center">
-        <div className="max-w-sm">
-          <span className="mx-auto grid size-20 place-items-center rounded-3xl bg-paper-2 text-ink-3">
-            <BagTabIcon width={36} height={36} />
-          </span>
-          <h1 className="mt-6 font-display text-[24px] font-extrabold tracking-[-0.02em] text-ink">Your basket is empty</h1>
-          <p className="mt-2 text-[15px] text-ink-2">Add something you like and it’ll wait here.</p>
-          <Link
-            href={`/${store.branchSlug}`}
-            className="mt-7 inline-flex h-12 items-center rounded-2xl bg-accent px-6 text-[15px] font-semibold text-on-accent"
-          >
-            See the {store.words.list.toLowerCase()}
-          </Link>
-        </div>
+      <>
+      <AppBar title="Your basket" back={`/${store.branchSlug}`} />
+      <main id="main-content" className="page grid min-h-[70dvh] place-items-center py-16">
+        <EmptyState
+          art="bag"
+          title="Your basket is empty"
+          actions={
+            <Link href={`/${store.branchSlug}`} className={primaryAction}>
+              See the {store.words.list.toLowerCase()}
+            </Link>
+          }
+        >
+          Add something you like and it’ll wait here.
+        </EmptyState>
       </main>
+      </>
     );
   }
 
@@ -325,6 +329,7 @@ export function BasketView({ branch }: { branch: Branch }) {
             </p>
           )}
 
+          <HideTabBar />
           <div className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/94 pb-[calc(var(--safe-bottom)+0.75rem)] pt-3 backdrop-blur-xl lg:static lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <div className="page lg:p-0!">
               <button

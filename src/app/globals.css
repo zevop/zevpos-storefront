@@ -252,3 +252,27 @@
     opacity: 0;
   }
 }
+
+/*
+ * Skeletons: the shape of what's coming, with a soft light passing over
+ * it. Still for anyone who asks for less motion.
+ */
+.skeleton {
+  background-color: var(--paper-2);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--paper) 55%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background-image: none; }
+}

@@ -15,6 +15,7 @@ import { placeSchema } from '@/lib/schema';
 import { siteUrl } from '@/lib/site';
 import { attempt, ZevposProblem } from '@/lib/zevpos';
 import { storefront } from '@/storefront.config';
+import { EmptyState, secondaryAction } from '@/components/EmptyState';
 
 /*
  * A branch's store: /lekki-phase-1. The page to put behind the QR code on
@@ -134,11 +135,19 @@ export default async function BranchPage({ params }: PageProps<'/[branch]'>) {
           {sections.length ? (
             <Store sections={sections} />
           ) : (
-            <div id="main-content" className="mt-6 rounded-3xl border border-dashed border-rule px-6 py-16 text-center">
-              <p className="font-display text-[22px] font-bold text-ink">Nothing here yet</p>
-              <p className="mt-2 text-[15px] text-ink-2">
+            <div id="main-content" className="py-14">
+              <EmptyState
+                art="menu"
+                as="h2"
+                title="Nothing here yet"
+                actions={
+                  <Link href={`/${m.slug}/visit`} className={secondaryAction}>
+                    Opening hours and directions
+                  </Link>
+                }
+              >
                 Our {words.list.toLowerCase()} isn’t online yet. Come and see us.
-              </p>
+              </EmptyState>
             </div>
           )}
         </div>

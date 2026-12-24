@@ -1,23 +1,31 @@
 'use client';
 
+import { EmptyState, primaryAction, secondaryAction } from '@/components/EmptyState';
 import { RetryIcon } from '@/components/icons';
 
-/* When ZevPOS can't be read for a page that hasn't been shown before. */
+/* When a page can't be made: most often the shop's system can't be reached for a moment. */
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main id="main-content" className="page grid min-h-dvh place-items-center py-16 text-center">
-      <div className="max-w-md">
-        <h1 className="font-display text-[28px] leading-tight text-ink">This page can’t be shown right now</h1>
-        <p className="mt-3 text-[16px] leading-relaxed text-ink-2">Give it a moment and try again.</p>
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-paper transition-opacity hover:opacity-90"
-        >
-          <RetryIcon width={18} height={18} />
-          Try again
-        </button>
-      </div>
+    <main id="main-content" className="page grid min-h-dvh place-items-center py-16">
+      <EmptyState
+        art="trouble"
+        title="This page can’t be shown right now"
+        actions={
+          <>
+            <button type="button" onClick={reset} className={primaryAction}>
+              <RetryIcon width={18} height={18} />
+              Try again
+            </button>
+            {/* A full page load, so it works even when the app itself is in trouble. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" className={secondaryAction}>
+              Go to the start
+            </a>
+          </>
+        }
+      >
+        Give it a moment and try again.
+      </EmptyState>
     </main>
   );
 }

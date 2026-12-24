@@ -12,6 +12,7 @@ import { Gallery } from '../Gallery';
 import { BackIcon, CheckIcon, MinusIcon, PlusIcon } from '../icons';
 import { useStore } from './StoreProvider';
 import { Thumb } from './Thumb';
+import { HideTabBar } from './Chrome';
 
 /*
  * An item: its pictures, and when the branch takes orders, its sizes and
@@ -325,6 +326,7 @@ export function ItemView({ item }: { item: ItemViewData }) {
       </div>
 
       {/* Phones: the add bar holds on to the bottom of the screen. */}
+      {orderable && <HideTabBar />}
       {orderable && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/94 pb-[calc(var(--safe-bottom)+0.75rem)] pt-3 backdrop-blur-xl lg:hidden">
           <div className="page flex items-center gap-3">

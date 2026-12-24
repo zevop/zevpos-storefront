@@ -8,6 +8,7 @@ import type { Branch } from '@/lib/types';
 
 import { ChevronRightIcon, CloseIcon, PinIcon, SearchIcon } from '../icons';
 import { useNow } from '../useNow';
+import { EmptyState, secondaryAction } from '../EmptyState';
 
 export const LAST_BRANCH_KEY = 'zevpos:branch';
 
@@ -120,10 +121,26 @@ export function BranchFinder({ entries }: { entries: BranchEntry[] }) {
       </p>
 
       {shown.length === 0 ? (
-        <div className="mt-6 rounded-3xl border border-dashed border-rule px-6 py-14 text-center">
-          <p className="text-[17px] font-semibold text-ink">No branch matches</p>
-          <p className="mt-1 text-[15px] text-ink-2">{openOnly ? 'None are open right now.' : 'Try another name or area.'}</p>
-        </div>
+        <EmptyState
+          art={openOnly && !query ? 'closed' : 'search'}
+          as="h2"
+          title={openOnly && !query ? 'None are open right now' : 'No branch matches'}
+          className="py-12"
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setOpenOnly(false);
+              }}
+              className={secondaryAction}
+            >
+              Show every branch
+            </button>
+          }
+        >
+          {openOnly && !query ? 'You can still see their menus and order for later.' : 'Try another name or area.'}
+        </EmptyState>
       ) : (
         groups.map((g) => (
           <section key={g.city || 'all'} aria-label={g.city || undefined} className="mt-6 first:mt-6">

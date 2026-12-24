@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { money } from '@/lib/money';
 import type { Business } from '@/lib/types';
@@ -45,14 +45,31 @@ function useTabs(): { tabs: Tab[]; current: string } {
 }
 
 /** Pages that are a step of their own (an item, the basket) hide the tab bar, as apps do. */
-export function useHidesTabBar(): boolean {
-  const store = useStore();
-  const path = usePathname();
-  const base = `/${store.branchSlug}`;
-  const rest = path.slice(base.length).split('/').filter(Boolean);
-  if (rest.length === 0) return false;
-  if (rest.length === 1) return !['search', 'orders', 'visit'].includes(rest[0] ?? '');
-  return true;
+/*
+ * A page with its own bar along the bottom (the item's Add, the basket's
+ * Place order) puts the tab bar away while that bar shows, by rendering
+ * <HideTabBar />. Everywhere else, the empty basket and a missing page
+ * included, the tabs stay.
+ */
+const TabBarHidden = createContext<{ hide: () => () => void; hidden: boolean }>({
+  hide: () => () => {},
+  hidden: false,
+});
+
+export function TabBarProvider({ children }: { children: ReactNode }) {
+  const [count, setCount] = useState(0);
+  const hide = useCallback(() => {
+    setCount((n) => n + 1);
+    return () => setCount((n) => n - 1);
+  }, []);
+  const value = useMemo(() => ({ hide, hidden: count > 0 }), [hide, count]);
+  return <TabBarHidden.Provider value={value}>{children}</TabBarHidden.Provider>;
+}
+
+export function HideTabBar() {
+  const { hide } = useContext(TabBarHidden);
+  useEffect(() => hide(), [hide]);
+  return null;
 }
 
 export function TabBar() {
@@ -60,7 +77,7 @@ export function TabBar() {
   const basket = useBasket();
   const path = usePathname();
   const { tabs, current } = useTabs();
-  const hidden = useHidesTabBar();
+  const { hidden } = useContext(TabBarHidden);
   const [bump, setBump] = useState(false);
 
   // The basket button gives a small hop each time something goes in.

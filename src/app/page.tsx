@@ -8,6 +8,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { site } from '@/lib/data';
 import { attempt, ZevposProblem } from '@/lib/zevpos';
 import { storefront } from '@/storefront.config';
+import { EmptyState } from '@/components/EmptyState';
 
 /*
  * The front door. A business with one branch goes straight to its store;
@@ -88,10 +89,9 @@ export default async function Home() {
           {entries.length > 0 ? (
             <BranchFinder entries={entries} />
           ) : (
-            <div className="rounded-3xl border border-dashed border-rule px-6 py-16 text-center">
-              <p className="text-[19px] font-bold text-ink">Not online yet</p>
-              <p className="mt-1 text-[15px] text-ink-2">Come and see us.</p>
-            </div>
+            <EmptyState art="closed" as="h2" title="Not online yet" className="py-12">
+              Our branches will be here soon. Come and see us.
+            </EmptyState>
           )}
         </main>
         <SiteFooter businessName={business.name} />
