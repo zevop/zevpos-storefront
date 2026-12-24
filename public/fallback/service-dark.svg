@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="No picture yet"><style>.bg0{stop-color:#1B1B1E}.bg1{stop-color:#141416}.fill{fill:#2E2E33}.soft{fill:#26262A}.line{fill:none;stroke:#6E6E77;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}</style><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="bg0"/><stop offset="1" class="bg1"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/>
+<ellipse class="soft" cx="200" cy="300" rx="104" ry="13"/>
+<circle class="fill" cx="150" cy="250" r="30"/><circle class="fill" cx="250" cy="250" r="30"/>
+<circle class="line" cx="150" cy="250" r="30"/><circle class="line" cx="250" cy="250" r="30"/>
+<path class="line" d="M170 228 262 110M230 228 138 110"/>
+<circle class="line" cx="200" cy="190" r="1"/>
+</svg>
