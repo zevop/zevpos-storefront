@@ -7,7 +7,7 @@ import { ZevMark } from './ZevMark';
  * sent the visit. The referrer is kept for the same reason.
  */
 function poweredByHref(): string {
-  const url = new URL('https://zevpos.net/');
+  const url = new URL('https://www.zevpos.com/');
   url.searchParams.set('utm_source', 'storefront');
   url.searchParams.set('utm_medium', 'powered_by');
   url.searchParams.set('utm_campaign', siteUrl().hostname);

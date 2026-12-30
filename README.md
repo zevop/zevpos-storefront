@@ -1,6 +1,6 @@
 # ZevPOS Storefront
 
-A website for a business that sells with [ZevPOS](https://zevpos.net). It's a store customers can order from, built on the menu, prices, stock, branches and brand the business already keeps in ZevPOS. Restaurants, cafés, bars, shops and salons can all use it: the words and pictures follow the kind of business.
+A website for a business that sells with [ZevPOS](https://www.zevpos.com). It's a store customers can order from, built on the menu, prices, stock, branches and brand the business already keeps in ZevPOS. Restaurants, cafés, bars, shops and salons can all use it: the words and pictures follow the kind of business.
 
 - **Every branch has its own store** at its own address (`/lekki-phase-1`), with that branch's prices, what's sold out there and its opening hours. That's the page to put behind the QR code on the tables or in the window.
 - **Order ahead for pickup** at the branches that take online orders. Each order reaches that branch's tills and kitchen screen like any other, and the customer can follow it from received to ready.
